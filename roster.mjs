@@ -15,12 +15,14 @@ const libs = new Map();
 const gridFields = [['left','이름 열 왼쪽'],['nameEnd','1일 열 왼쪽'],['right','마지막 열 오른쪽'],['top','첫 직원 행 위'],['bottom','마지막 직원 행 아래'],['rows','직원 수']];
 const defaultGrid = {left:0,nameEnd:16,right:100,top:12,bottom:100,rows:10};
 let grid = {...defaultGrid};
+let selectingDay = false;
 export const hasDraft = () => Boolean(draft);
 export function discardDraft() {
   draft=null; matrix=null;workbook=null;worksheet='';mapping=null;
   photoRequest++;busy=false;progress='';mode='';grid={...defaultGrid};
   if (photo) URL.revokeObjectURL(photo.url);
   photo=null;
+  selectingDay=false;
 }
 function lib(file,global) {
   if (!libs.has(file)) libs.set(file,new Promise((resolve,reject)=>{
@@ -113,11 +115,80 @@ function gridOverlay() {
   }
   return '<g fill="none" stroke="#06745e" stroke-width=".35"><rect x="'+left+'" y="'+top+'" width="'+(right-left)+'" height="'+(bottom-top)+'"/>'+lines+'</g>';
 }
+export function bindPhotoSelection() {
+  const surface=document.querySelector('#photo-selection');
+  if (!surface || busy) return;
+  const overlay=surface.querySelector('svg');
+  const hint=document.querySelector('#photo-selection-hint');
+  let start=null;
+  let before=null;
+  const point=event=>{
+    const bounds=surface.getBoundingClientRect();
+    const pct=value=>Math.round(Math.max(0,Math.min(100,value))*10)/10;
+    return {x:pct((event.clientX-bounds.left)/bounds.width*100),
+      y:pct((event.clientY-bounds.top)/bounds.height*100)};
+  };
+  function show() {
+    overlay.innerHTML=gridOverlay();
+    for (const [id] of gridFields) {
+      const input=document.querySelector('[data-import="'+id+'"]');
+      if (input) input.value=grid[id];
+    }
+    hint.textContent=selectingDay
+      ? '표 안에서 1일 칸의 왼쪽 선을 한 번 누르세요.'
+      : '첫 직원 행부터 마지막 직원 행까지, 이름부터 마지막 날짜 칸까지 드래그하세요.';
+  }
+  function draw(end) {
+    grid.left=Math.min(start.x,end.x);
+    grid.right=Math.max(start.x,end.x);
+    grid.top=Math.min(start.y,end.y);
+    grid.bottom=Math.max(start.y,end.y);
+    grid.nameEnd=Math.round((grid.left+(grid.right-grid.left)*0.15)*10)/10;
+    show();
+  }
+  surface.addEventListener('pointerdown',event=>{
+    if (!event.isPrimary || event.button!==0) return;
+    event.preventDefault();
+    before={...grid};
+    start=point(event);
+    surface.setPointerCapture(event.pointerId);
+  });
+  surface.addEventListener('pointermove',event=>{
+    if (!event.isPrimary || !start) return;
+    const end=point(event);
+    if (Math.abs(start.x-end.x)>2 && Math.abs(start.y-end.y)>2) draw(end);
+  });
+  surface.addEventListener('pointerup',event=>{
+    if (!event.isPrimary || !start) return;
+    const end=point(event);
+    if (Math.abs(start.x-end.x)>2 && Math.abs(start.y-end.y)>2) {
+      draw(end);
+      selectingDay=true;
+    } else {
+      grid=before;
+      if (end.x>grid.left && end.x<grid.right && end.y>=grid.top && end.y<=grid.bottom) {
+        grid.nameEnd=end.x;
+        selectingDay=false;
+      }
+    }
+    start=null;
+    show();
+    for (const button of document.querySelectorAll('[data-act="photo-ocr"],[data-act="photo-remap"]')) {
+      button.disabled=selectingDay;
+    }
+  });
+  surface.addEventListener('pointercancel',()=>{
+    if (!start) return;
+    grid=before;
+    start=null;
+    show();
+  });
+}
 export function renderImport(month) {
   return '<section class="card"><h2>근무표 가져오기</h2><div class="row"><button data-act="mode-excel" aria-pressed="'+(mode==='excel')+'">엑셀</button><button data-act="mode-photo" aria-pressed="'+(mode==='photo')+'">사진 OCR</button></div>'+
     (mode==='excel'?'<div class="section"><label class="field">엑셀 파일<input id="excel-file" class="file-btn" type="file" accept=".xlsx,.xls,.csv" '+(busy?'disabled':'')+'></label><button data-act="excel-read" '+(busy?'disabled':'')+'>파일 읽기</button>'+excelFields()+'</div>':'')+
     (mode==='photo'?'<div class="section"><p class="muted">정면에서 찍은 표를 사용하세요. 이름 열과 날짜 열 사이에 다른 열이 없도록 사진을 준비하세요.</p><label class="field">근무표 사진<input id="photo-file" class="file-btn" type="file" accept="image/*"></label><button data-act="photo-read" '+(busy?'disabled':'')+'>사진 열기</button></div>':'')+
-    (mode==='photo'&&photo?'<div class="section"><h3>원본 · '+esc(core.monthLabel(month))+'</h3><div class="preview"><img src="'+esc(photo.url)+'" alt="검토할 원본 근무표"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="grid-overlay">'+gridOverlay()+'</svg></div><p class="muted">좌우는 사진 너비, 위아래는 높이의 백분율입니다. 격자에서 날짜 머리글과 합계 행을 빼세요.</p><div class="fields">'+gridFields.map(([id,label])=>field(label,id,grid[id],id==='rows'?1:0,id==='rows'?150:100,id==='rows'?1:0.1)).join('')+'<button class="primary" data-act="photo-ocr" '+(busy?'disabled':'')+'>기기에서 인식</button>'+(photo.words?'<button data-act="photo-remap" '+(busy?'disabled':'')+'>격자 다시 적용</button>':'')+'</div></div>':'')+
+    (mode==='photo'&&photo?'<div class="section"><h3>원본 · '+esc(core.monthLabel(month))+'</h3><div class="preview" id="photo-selection"><img draggable="false" src="'+esc(photo.url)+'" alt="검토할 원본 근무표"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" id="grid-overlay">'+gridOverlay()+'</svg></div><p class="muted" id="photo-selection-hint" role="status">'+(selectingDay?'표 안에서 1일 칸의 왼쪽 선을 한 번 누르세요.':'첫 직원 행부터 마지막 직원 행까지, 이름부터 마지막 날짜 칸까지 드래그하세요.')+'</p><details><summary>격자 숫자 직접 조정</summary><div class="fields section">'+gridFields.filter(([id])=>id!=='rows').map(([id,label])=>field(label,id,grid[id],0,100,0.1)).join('')+'</div></details><div class="fields section">'+field('직원 수','rows',grid.rows,1,150)+'<button class="primary" data-act="photo-ocr" '+((busy||selectingDay)?'disabled':'')+'>기기에서 인식</button>'+(photo.words?'<button data-act="photo-remap" '+(busy?'disabled':'')+'>격자 다시 적용</button>':'')+'</div></div>':'')+
     '<p class="muted" id="import-progress" role="status">'+esc(progress)+'</p></section>';
 }
 function mapSheet(name,month) {
@@ -130,6 +201,11 @@ export function importInput(input) {
   const name=input.dataset.import;
   if (gridFields.some(([id])=>id===name)) {
     grid[name]=input.valueAsNumber;
+    if (name==='nameEnd' && grid.nameEnd>grid.left && grid.nameEnd<grid.right) {
+      selectingDay=false;
+      document.querySelector('[data-act=photo-ocr]').disabled=busy;
+      document.querySelector('#photo-selection-hint').textContent='초록 격자가 표와 맞는지 확인하세요.';
+    }
     document.querySelector('#grid-overlay').innerHTML=gridOverlay();
   }
   if (mapping && ['header','name','first','last'].includes(name)) mapping[name]=input.valueAsNumber;
@@ -189,11 +265,12 @@ export async function importAction(act,button,{month,render,toast}) {
       if (request!==photoRequest) {URL.revokeObjectURL(url);return true;}
       if(photo) URL.revokeObjectURL(photo.url);
       photo={file,url,width:image.naturalWidth,height:image.naturalHeight,month};
-      grid={...defaultGrid};progress='';break;
+      grid={...defaultGrid};selectingDay=false;progress='';break;
     }
     case 'photo-ocr':
     case 'photo-remap': {
       if (!photo || !canReplace()) return true;
+      if (selectingDay) throw Error('사진 위에서 1일 칸의 왼쪽 선을 눌러 주세요.');
       const inputPhoto=photo;
       core.fromOCR([],photo.width,photo.height,month,grid);
       const inputGrid={...grid};
@@ -223,4 +300,5 @@ export async function importAction(act,button,{month,render,toast}) {
   }
   render();return true;
 }
+
 

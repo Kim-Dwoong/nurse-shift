@@ -1,5 +1,5 @@
 import * as core from './core.mjs';
-import {renderRoster, rosterAction, rosterInput, discardDraft, hasDraft, renderImport, importAction, importInput} from './roster.mjs';
+import {renderRoster, rosterAction, rosterInput, discardDraft, hasDraft, renderImport, importAction, importInput, bindPhotoSelection} from './roster.mjs';
 
 const main = document.querySelector('#main');
 const toastNode = document.querySelector('#toast');
@@ -99,6 +99,7 @@ function render() {
   }
   main.innerHTML = (storageProblem?'<p class="card" role="alert">'+esc(storageProblem)+'</p>':'')+
     ({home,calendar,people,settings,roster:()=>renderRoster(state,rosterMonth)+renderImport(rosterMonth)}[page])();
+  bindPhotoSelection();
   showOffline();
 }
 function showOffline() {
@@ -187,3 +188,4 @@ setInterval(()=>{
   if(date!==lastDate){lastDate=date;if(page==='home'||page==='calendar') render();}
 },30000);
 render();
+
