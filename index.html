@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7fafc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="나의 근무와 함께하는 동료를 한눈에">
+<title>Nurse Shift</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<header class="mast"><div class="frame mast-inner">
+  <a class="brand" href="#home" aria-label="Nurse Shift 홈"><img src="./icon-192.png" alt="" width="36" height="36"><span>Nurse Shift</span></a>
+  <button id="install" hidden>앱 설치</button>
+</div></header>
+<main class="frame" id="main"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<nav aria-label="주 메뉴"><div class="frame nav-inner">
+  <a href="#home"><span aria-hidden="true">⌂</span>홈</a>
+  <a href="#calendar"><span aria-hidden="true">▦</span>달력</a>
+  <a href="#people"><span aria-hidden="true">♧</span>동료</a>
+  <a href="#roster"><span aria-hidden="true">▤</span>근무표</a>
+  <a href="#settings"><span aria-hidden="true">⚙</span>설정</a>
+</div></nav>
+</body>
+</html>
