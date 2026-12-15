@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nurse-shift:'+self.registration.scope+':';
-const CACHE = CACHE_PREFIX+'v1.0.1';
+const CACHE = CACHE_PREFIX+'v1.0.2';
 const scope = new URL(self.registration.scope);
 const assets = [
   './','./index.html','./style.css','./app.mjs','./core.mjs','./roster.mjs',

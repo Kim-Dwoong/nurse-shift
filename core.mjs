@@ -121,3 +121,23 @@ export function fromOCR(words, width, height, month, grid) {
 }
 export const blankRow = month => ({name:'',shifts:Array(daysIn(month)).fill('')});
 
+
+// Charge selection follows roster order; the head nurse is excluded from D.
+export function chargeHandover(state,date,group) {
+  const rows=state.months[monthOf(date)];
+  const idx=Number(date.slice(-2))-1;
+  const charge=rows?.find(r=>!(group==='D'&&r.name.replace(/\s/g,'')==='박지영')&&matches(typeOf(r.shifts[idx],state.aliases),group));
+  if(!charge) return null;
+  const order=['D','E','N'];
+  let day=date, slot=order.indexOf(group)-1, elapsed=1;
+  while(true){
+    if(slot<0){day=shiftDate(day,-1);slot=2;}
+    const previous=state.months[monthOf(day)]?.find(r=>r.name===charge.name);
+    if(!previous) return {name:charge.name,last:null};
+    const raw=previous.shifts[Number(day.slice(-2))-1];
+    const type=typeOf(raw,state.aliases);
+    if(!type) return {name:charge.name,last:null};
+    if(matches(type,order[slot])) return {name:charge.name,last:{date:day,group:order[slot],type},days:Math.ceil(elapsed/3),elapsed};
+    slot--;elapsed++;
+  }
+}

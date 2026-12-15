@@ -36,9 +36,17 @@ function save(next) {
   state = next;
   storageProblem = '';
 }
+function handover(g) {
+  if(g.role!=='다음 근무조') return '';
+  const h=core.chargeHandover(state,g.date,g.group);
+  if(!h) return '';
+  const label=h.last?(h.elapsed===1?'직전 근무 · 추가 인계 없음':h.days+'일치 인계'):'인계 일수 확인 불가';
+  const last=h.last?'마지막 근무 '+h.last.date.slice(5).replace('-','/')+' ('+h.last.group+')':'이전 근무표 또는 근무 코드 확인 필요';
+  return '<div class="handover"><div><strong>차지 '+esc(h.name)+'</strong><small>'+esc(last)+'</small></div><strong class="handover-count '+(h.days>=3?'handover-high':h.days===2?'handover-mid':'')+'">'+esc(label)+'</strong></div>';
+}
 function groups(plan) {
   if (!plan.groups.length) return '';
-  return '<div class="groups section">'+plan.groups.map(g=>'<article class="card group t-'+g.group+'"><div class="muted group-date">'+esc(g.role)+' · '+esc(core.dateLabel(g.date))+'</div><h3>'+chip(g.group,g.group)+' '+labels[g.group]+'</h3><div class="chips">'+(g.loaded?(g.names.length?g.names.map(n=>'<span class="person">'+esc(n)+'</span>').join(''):'<small>배정된 직원 없음</small>'):'<small>이 달 근무표가 없습니다.</small>')+'</div></article>').join('')+'</div>';
+  return '<div class="groups section">'+plan.groups.map(g=>'<article class="card group t-'+g.group+'"><div class="muted group-date">'+esc(g.role)+' · '+esc(core.dateLabel(g.date))+'</div><h3>'+chip(g.group,g.group)+' '+labels[g.group]+'</h3><div class="chips">'+(g.loaded?(g.names.length?g.names.map(n=>'<span class="person">'+esc(n)+'</span>').join(''):'<small>배정된 직원 없음</small>'):'<small>이 달 근무표가 없습니다.</small>')+'</div>'+handover(g)+'</article>').join('')+'</div>';
 }
 function shiftPanel(date, heading) {
   const plan = core.shiftPlan(state,date);

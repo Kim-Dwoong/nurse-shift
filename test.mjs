@@ -56,3 +56,10 @@ test('photo geometry keeps empty dates and staff row order',()=>{
   assert.deepEqual(rows[1].shifts.slice(0,3),['D','','']);
   assert.throws(()=>c.fromOCR([],100,100,'2026-12',{...grid,left:NaN}));
 });
+test('charge exception, DE, missing history and handover gap',()=>{
+ const m='2026-12'; const s={aliases:{},months:{[m]:[row(m,'박지영',{6:'D'}),row(m,'A',{3:'N',4:'OFF',5:'OFF',6:'D'}),row(m,'B',{6:'D'})]}};
+ assert.deepEqual(c.chargeHandover(s,'2026-12-06','D'),{name:'A',last:{date:'2026-12-03',group:'N',type:'N'},days:3,elapsed:7});
+ s.months[m][1].shifts[5]='DE';
+ assert.equal(c.chargeHandover(s,'2026-12-06','E').elapsed,1);
+ assert.equal(c.chargeHandover(s,'2026-12-03','N').last,null);
+});
