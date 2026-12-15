@@ -188,7 +188,8 @@ document.querySelector('#install').addEventListener('click',async()=>{
 });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  navigator.serviceWorker.addEventListener('controllerchange',showOffline);
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!refreshing){refreshing=true;location.reload();}});
 }
 let lastDate = core.iso(new Date());
 setInterval(()=>{

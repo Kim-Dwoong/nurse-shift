@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'nurse-shift:'+self.registration.scope+':';
-const CACHE = CACHE_PREFIX+'v1.0.2';
+const CACHE = CACHE_PREFIX+'v1.0.3';
 const scope = new URL(self.registration.scope);
 const assets = [
   './','./index.html','./style.css','./app.mjs','./core.mjs','./roster.mjs',
@@ -9,7 +9,7 @@ const assets = [
 ];
 const assetURLs = new Set(assets.map(path=>new URL(path,scope).href));
 self.addEventListener('install',event=>{
-  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))));
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(assets.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
   event.waitUntil((async()=>{
